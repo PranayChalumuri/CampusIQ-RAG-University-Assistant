@@ -1,34 +1,43 @@
-# Temporary AWS Deployment and Cost Controls
+# Local Application Run and AWS Resource Cost Notes
 
-CampusIQ is intended as a learning and portfolio demonstration project, not a continuously running production service.
+CampusIQ's frontend and FastAPI backend run locally on the developer's computer. The project does not require an AWS-hosted website, EC2 instance, container service, load balancer, or production deployment.
 
-## Demonstration lifecycle
+## Local demonstration lifecycle
 
-1. Develop and test the application locally.
-2. Check service, model, and vector backend availability in the selected AWS region.
-3. Review current AWS pricing and the resources that the deployment will create.
-4. Deploy only the components needed for the demonstration.
-5. Test document ingestion, retrieval, answer grounding, and citations.
-6. Capture screenshots, logs with sensitive values removed, and architecture evidence.
-7. Stop or delete chargeable resources when the demonstration is complete.
-8. Keep source code, test results, diagrams, and setup instructions in GitHub.
+1. Configure the required AWS services in the selected region.
+2. Upload the fictional university documents to the S3 data-source bucket.
+3. Run a Knowledge Base data-source sync and verify ingestion.
+4. Configure local AWS authentication with least-privilege permissions.
+5. Start the FastAPI backend and frontend locally.
+6. Ask test questions and verify retrieval, answer grounding, citations, and abstention behavior.
+7. Capture screenshots, test results, and architecture evidence.
+8. Keep source code and non-sensitive evidence in GitHub.
 
-## Important cost notes
+## Cost considerations
 
-- "One-time deployment" does not automatically mean "one-time charge." Some resources bill while they exist, while others bill per request, storage, or data transfer.
-- Stopping a compute instance may not stop charges for attached storage, public IPv4 addresses, load balancers, NAT gateways, vector stores, or other managed resources.
-- Model inference and embedding requests can incur usage charges.
-- Before deployment, inspect the current pricing for every selected service and confirm the cleanup procedure.
-- Do not create infrastructure until the target AWS account and region are verified.
+Running the local application does not itself create AWS compute-hosting charges. However, the AWS services it calls can still incur charges.
+
+- Nova Lite inference is usage-based; requests and generated tokens can incur charges.
+- Titan embedding requests during ingestion can incur charges.
+- Amazon S3 source-document storage can incur storage charges.
+- S3 Vectors and the selected Knowledge Base configuration may have storage, request, or other service charges.
+- A managed vector store or other provisioned resources may continue to incur charges even when the local chatbot is closed.
+- A Knowledge Base does not automatically become free or stop billing when it is idle.
+
+Before leaving resources provisioned, review the current pricing for the exact Knowledge Base and vector-store configuration. Decide whether to retain or delete resources based on those actual charges. Do not assume that stopping the local application stops all AWS charges.
 
 ## Security checklist
 
-- Use IAM roles and temporary credentials where possible.
+- Use IAM roles when running on AWS; for local development use a secure profile or short-lived credentials.
 - Never commit AWS access keys, secret keys, session tokens, or account-specific secrets.
 - Do not upload confidential university records or student personal information.
-- Keep the .env file out of Git.
-- Remove or redact sensitive identifiers from screenshots and logs.
+- Keep the local .env file out of Git.
+- Redact account IDs, resource identifiers, and sensitive values from public screenshots where appropriate.
 
-## Cleanup checklist
+## What remains in GitHub
 
-After the demo, verify the resources in the AWS console and remove what is no longer needed. Check related services and dependencies rather than assuming deleting one stack removes every billable resource. Retain only the GitHub source and non-sensitive project evidence.
+- Application source code and tests.
+- Fictional sample university documents.
+- Architecture and setup documentation.
+- Non-sensitive screenshots and test evidence.
+- No AWS credentials or confidential source documents.
