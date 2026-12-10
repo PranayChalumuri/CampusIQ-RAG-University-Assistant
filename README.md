@@ -22,7 +22,7 @@ CampusIQ is a student-facing university knowledge assistant designed to answer q
 6. **Safety:** grounded-answer instructions, input validation, and optional Bedrock Guardrails.
 7. **Delivery:** a student-facing web interface and an AWS deployment.
 
-The final AWS services, model, vector backend, and region will be selected after checking availability and estimated cost in the target AWS account.
+The final AWS services, model, vector backend, and region will be selected after checking availability and estimated cost in the target AWS account. This is a learning and portfolio project: the intended workflow is to deploy temporarily for testing or interview demonstrations, then stop or remove chargeable resources while keeping the source code and evidence in GitHub.
 
 ## Repository layout
 
@@ -100,7 +100,8 @@ The application will support a local development mode before AWS integration is 
 - [ ] Add guardrails and unsupported-question handling
 - [ ] Build the student-facing frontend
 - [ ] Add automated tests and GitHub Actions
-- [ ] Select cost-aware AWS architecture and deploy to the new account
+- [ ] Select an AWS architecture suitable for temporary deployment and deploy to the new account
+- [ ] Capture demonstration evidence, then stop or remove chargeable resources
 - [ ] Document architecture, setup, testing, and deployment evidence
 
 ## Responsible use
