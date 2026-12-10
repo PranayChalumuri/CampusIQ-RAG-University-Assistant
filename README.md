@@ -1,109 +1,85 @@
 # CampusIQ — RAG-Powered University Knowledge Assistant
 
-CampusIQ is a student-facing university knowledge assistant designed to answer questions from an approved collection of university documents. It aims to provide grounded responses with source references rather than inventing policies or deadlines.
+CampusIQ is a student-facing university knowledge assistant that answers questions using a curated collection of university documents. Its purpose is to demonstrate Retrieval-Augmented Generation (RAG), grounded LLM responses, source citations, and safe handling of questions that the documents cannot answer.
 
-> **Project status:** Repository foundation. The initial FastAPI scaffold and local tests are the first implementation milestone. Document ingestion, retrieval, model integration, frontend, and AWS deployment will be added and verified in later milestones.
+> **Project mode:** The frontend and FastAPI backend run locally. Amazon S3 and Amazon Bedrock provide managed document storage, retrieval, embeddings, and model inference. We are not hosting the chatbot website or backend on EC2 or another AWS compute service.
 
-## Goals
+## Confirmed architecture
 
-- Answer student questions using university-provided documents.
-- Retrieve relevant passages and show source citations.
-- Support multi-turn conversations.
-- Clearly say when the available documents do not support an answer.
-- Keep the core application testable locally before connecting paid cloud services.
+1. **Frontend:** Local student-facing chatbot interface.
+2. **Backend:** Python and FastAPI, running locally.
+3. **Document source:** Fictional university policy and student-service documents for testing; approved real documents can be substituted later.
+4. **Object storage:** Amazon S3 stores source documents.
+5. **RAG retrieval:** Amazon Bedrock Knowledge Bases handles ingestion, chunking, indexing, and retrieval.
+6. **Embeddings:** Amazon Titan Text Embeddings V2 (`amazon.titan-embed-text-v2:0`).
+7. **Vector store:** Amazon S3 Vectors, subject to final account/region console validation.
+8. **LLM:** Amazon Nova Lite (`amazon.nova-lite-v1:0`) through the Bedrock Converse API / Knowledge Bases RetrieveAndGenerate flow.
+9. **Region plan:** Start with Asia Pacific (Mumbai), `ap-south-1`. Nova Lite may require the APAC inference profile (`apac.amazon.nova-lite-v1:0`) from this source Region. Cross-Region inference can route requests to other APAC Regions; do not use confidential university data for this fictional learning dataset.
+10. **Safety:** Grounded-answer instructions, explicit abstention when sources do not support an answer, and Amazon Bedrock Guardrails.
+11. **Conversation:** Multi-turn chat with conversation context managed by the application.
+12. **Optional extension:** Strands Agents SDK only after the core RAG workflow is working; it is not required for the initial chatbot.
 
-## Planned architecture
+The exact Knowledge Base configuration, vector-store availability, model access, and inference profile must be verified in the target AWS account before creating chargeable resources.
 
-1. **Document source:** approved PDF, DOCX, and text documents.
-2. **Storage and ingestion:** Amazon S3 with a repeatable ingestion workflow.
-3. **Retrieval:** Amazon Bedrock Knowledge Bases or a region/account-compatible vector backend.
-4. **Generation:** Amazon Bedrock Converse API using an available model.
-5. **API:** Python and FastAPI.
-6. **Safety:** grounded-answer instructions, input validation, and optional Bedrock Guardrails.
-7. **Delivery:** a student-facing web interface and an AWS deployment.
+## Repository structure
 
-The final AWS services, model, vector backend, and region will be selected after checking availability and estimated cost in the target AWS account. This is a learning and portfolio project: the intended workflow is to deploy temporarily for testing or interview demonstrations, then stop or remove chargeable resources while keeping the source code and evidence in GitHub.
+```text
+backend/
+  app/
+    api/routes/
+  tests/
+docs/
+  architecture.md
+  temporary-aws-deployment.md
+sample_data/
+  university_docs/
+```
 
-## Repository layout
+## Development approach
 
-\`\`\`text
-.
-├── backend/
-│   ├── app/
-│   │   ├── api/
-│   │   ├── core/
-│   │   ├── schemas/
-│   │   └── services/
-│   └── tests/
-├── docs/
-├── .env.example
-├── .gitignore
-├── pyproject.toml
-└── README.md
-\`\`\`
-
-## Local development
-
-Requirements: Python 3.12+
-
-Create and activate a virtual environment:
-
-\`\`\`bash
-python -m venv .venv
-\`\`\`
-
-Windows PowerShell:
-
-\`\`\`powershell
-.venv\Scripts\Activate.ps1
-\`\`\`
-
-macOS/Linux:
-
-\`\`\`bash
-source .venv/bin/activate
-\`\`\`
-
-Install the project:
-
-\`\`\`bash
-pip install -e ".[dev]"
-\`\`\`
-
-Run the API from the repository root:
-
-\`\`\`bash
-uvicorn app.main:app --app-dir backend --reload
-\`\`\`
-
-Open the interactive API docs at http://127.0.0.1:8000/docs.
-
-Run tests:
-
-\`\`\`bash
-pytest
-\`\`\`
-
-## Configuration and security
-
-Copy .env.example to .env and adjust values for your environment. Never commit .env, AWS credentials, access keys, tokens, university-private documents, or student personal information.
-
-The application will support a local development mode before AWS integration is enabled.
+- Keep application development and execution local.
+- Connect to real AWS Bedrock and the configured Knowledge Base from the local backend.
+- Store source code, fictional test documents, tests, architecture notes, and demonstration evidence in GitHub.
+- Do not deploy the chatbot website/backend to AWS compute.
+- Review ongoing storage/vector-store charges before leaving AWS resources provisioned.
 
 ## Development milestones
 
-- [x] Create GitHub repository
-- [ ] Add FastAPI application foundation and health endpoint
-- [ ] Define document ingestion and metadata format
-- [ ] Implement retrieval abstraction and source citations
-- [ ] Integrate Amazon Bedrock and multi-turn chat
-- [ ] Add guardrails and unsupported-question handling
-- [ ] Build the student-facing frontend
-- [ ] Add automated tests and GitHub Actions
-- [ ] Select an AWS architecture suitable for temporary deployment and deploy to the new account
-- [ ] Capture demonstration evidence, then stop or remove chargeable resources
-- [ ] Document architecture, setup, testing, and deployment evidence
+- [x] Create GitHub repository.
+- [x] Add initial FastAPI application and health endpoint.
+- [ ] Finalize fictional university test-document set.
+- [ ] Configure S3 document bucket and upload sample documents.
+- [ ] Create Bedrock Knowledge Base with Titan Text Embeddings V2 and S3 Vectors.
+- [ ] Sync documents and verify ingestion.
+- [ ] Implement Knowledge Base retrieval and source citations in FastAPI.
+- [ ] Integrate Nova Lite generation and multi-turn chat.
+- [ ] Add grounded-answer behavior and Bedrock Guardrails.
+- [ ] Build local chatbot frontend.
+- [ ] Add automated tests and GitHub Actions.
+- [ ] Capture screenshots, architecture diagram, and interview demonstration guide.
 
-## Responsible use
+## Local development
 
-CampusIQ is a project prototype. It must not be treated as an authoritative source for university decisions until its document collection, retrieval quality, citations, and operational behavior have been validated by the institution.
+Python 3.12 or newer is required.
+
+Install the project and development dependencies:
+
+```bash
+python -m venv .venv
+# Windows PowerShell:
+.venv\\Scripts\\Activate.ps1
+# macOS/Linux:
+# source .venv/bin/activate
+
+pip install -e ".[dev]"
+uvicorn app.main:app --reload --app-dir backend
+```
+
+The API health endpoint is `/api/v1/health`.
+
+## Security
+
+- Never commit AWS access keys, secret keys, session tokens, or real student records.
+- Use an IAM role or short-lived AWS credentials with least-privilege permissions.
+- Keep local configuration in `.env`; commit only `.env.example`.
+- The sample university and all sample policies are fictional and intended only for testing.
