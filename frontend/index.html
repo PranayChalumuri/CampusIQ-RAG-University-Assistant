@@ -1,0 +1,70 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CampusIQ - University Assistant</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <div class="app-container">
+
+        <aside class="sidebar">
+            <div class="brand">
+                <div class="brand-icon">C</div>
+                <h2>CampusIQ</h2>
+            </div>
+
+            <button class="new-chat-btn" id="newChatBtn">
+                + New Chat
+            </button>
+
+            <div class="sidebar-footer">
+                <p>AI-powered University Assistant</p>
+                <span>Northbridge University</span>
+            </div>
+        </aside>
+
+        <main class="chat-container">
+
+            <header class="chat-header">
+                <div>
+                    <h2>University Assistant</h2>
+                    <p>Your academic information companion</p>
+                </div>
+                <span class="status">● Online</span>
+            </header>
+
+            <section class="chat-messages" id="chatMessages">
+                <div class="welcome-message">
+                    <div class="welcome-icon">🎓</div>
+                    <h1>Welcome to CampusIQ</h1>
+                    <p>
+                        Ask me about university policies, attendance,
+                        examinations, admissions, and academic information.
+                    </p>
+                </div>
+            </section>
+
+            <footer class="chat-input-area">
+                <form id="chatForm">
+                    <input
+                        type="text"
+                        id="questionInput"
+                        placeholder="Ask anything about your university..."
+                        autocomplete="off"
+                        required
+                    >
+                    <button type="submit" id="sendBtn">Send</button>
+                </form>
+                <p>CampusIQ can make mistakes. Verify important information with university authorities.</p>
+            </footer>
+
+        </main>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
