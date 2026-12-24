@@ -1,0 +1,129 @@
+name: CampusIQ CI/CD
+
+on:
+  push:
+    branches: [campusiq-local-sync]
+  pull_request:
+    branches: [campusiq-local-sync]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test-and-build:
+    name: Test and package
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install project and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+
+      - name: Run tests
+        run: pytest
+
+      - name: Build Lambda package
+        run: |
+          rm -rf build/lambda
+          mkdir -p build/lambda
+          pip install . --target build/lambda --no-compile
+          cp -R frontend build/lambda/frontend
+          cd build/lambda
+          zip -qr ../campusiq-lambda.zip .
+
+      - name: Upload deployment package
+        uses: actions/upload-artifact@v4
+        with:
+          name: campusiq-lambda
+          path: build/campusiq-lambda.zip
+          retention-days: 3
+
+  deploy:
+    name: Deploy to AWS Lambda
+    if: github.event_name != 'pull_request'
+    needs: test-and-build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      AWS_REGION: ${{ vars.AWS_REGION }}
+      FUNCTION_NAME: ${{ vars.LAMBDA_FUNCTION_NAME }}
+      DEPLOY_ROLE_ARN: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+      EXECUTION_ROLE_ARN: ${{ vars.LAMBDA_EXECUTION_ROLE_ARN }}
+      BEDROCK_KB_ID: ${{ vars.BEDROCK_KNOWLEDGE_BASE_ID }}
+      BEDROCK_MODEL_ID: ${{ vars.BEDROCK_MODEL_ID }}
+    steps:
+      - name: Download deployment package
+        uses: actions/download-artifact@v4
+        with:
+          name: campusiq-lambda
+          path: dist
+
+      - name: Validate deployment settings
+        shell: bash
+        run: |
+          for name in AWS_REGION FUNCTION_NAME DEPLOY_ROLE_ARN EXECUTION_ROLE_ARN BEDROCK_KB_ID; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Missing GitHub repository variable: $name"
+              exit 1
+            fi
+          done
+
+      - name: Configure AWS credentials using OIDC
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ env.DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Create or update Lambda function
+        shell: bash
+        run: |
+          PACKAGE="fileb://dist/campusiq-lambda.zip"
+          ENVIRONMENT=$(jq -nc --arg region "$AWS_REGION" --arg kb "$BEDROCK_KB_ID" --arg model "${BEDROCK_MODEL_ID:-amazon.nova-lite-v1:0}" '{Variables:{AWS_REGION:$region,BEDROCK_KNOWLEDGE_BASE_ID:$kb,BEDROCK_MODEL_ID:$model}}')
+
+          if aws lambda get-function --function-name "$FUNCTION_NAME" >/dev/null 2>&1; then
+            aws lambda update-function-code --function-name "$FUNCTION_NAME" --zip-file "$PACKAGE"
+            aws lambda wait function-updated --function-name "$FUNCTION_NAME"
+            aws lambda update-function-configuration               --function-name "$FUNCTION_NAME"               --runtime python3.12               --handler app.main.handler               --timeout 60               --memory-size 512               --environment "$ENVIRONMENT"
+          else
+            aws lambda create-function               --function-name "$FUNCTION_NAME"               --runtime python3.12               --handler app.main.handler               --role "$EXECUTION_ROLE_ARN"               --zip-file "$PACKAGE"               --timeout 60               --memory-size 512               --environment "$ENVIRONMENT"
+          fi
+          aws lambda wait function-active-v2 --function-name "$FUNCTION_NAME"
+
+      - name: Create public Lambda Function URL if missing
+        shell: bash
+        run: |
+          if ! aws lambda get-function-url-config --function-name "$FUNCTION_NAME" >/dev/null 2>&1; then
+            aws lambda create-function-url-config               --function-name "$FUNCTION_NAME"               --auth-type NONE
+          fi
+
+          aws lambda add-permission             --function-name "$FUNCTION_NAME"             --statement-id CampusIQFunctionUrlPublicInvoke             --action lambda:InvokeFunctionUrl             --principal "*"             --function-url-auth-type NONE 2>/dev/null || true
+
+          aws lambda add-permission             --function-name "$FUNCTION_NAME"             --statement-id CampusIQFunctionUrlPublicInvokeFunction             --action lambda:InvokeFunction             --principal "*"             --invoked-via-function-url 2>/dev/null || true
+
+      - name: Verify public endpoint
+        shell: bash
+        run: |
+          URL=$(aws lambda get-function-url-config --function-name "$FUNCTION_NAME" --query FunctionUrl --output text)
+          echo "CampusIQ URL: $URL"
+          for attempt in {1..12}; do
+            if curl --fail --silent "$URL/api/v1/health"; then
+              echo
+              echo "Health check passed."
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::CampusIQ health check failed."
+          exit 1
