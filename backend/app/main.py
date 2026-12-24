@@ -1,9 +1,10 @@
-
 """FastAPI application entry point for CampusIQ."""
 
 from pathlib import Path
+
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
+from mangum import Mangum
 
 from app.api.routes.health import router as health_router
 from app.api.routes.chat import router as chat_router
@@ -29,10 +30,16 @@ async def root() -> dict[str, str]:
     }
 
 
-FRONTEND_DIR = Path(__file__).resolve().parents[2] / "frontend"
+# Local checkout: repository-root/frontend. Lambda ZIP: /var/task/frontend.
+_here = Path(__file__).resolve()
+_frontend_candidates = (_here.parents[2] / "frontend", _here.parents[1] / "frontend")
+FRONTEND_DIR = next((path for path in _frontend_candidates if path.is_dir()), _frontend_candidates[-1])
 
 app.mount(
     "/ui",
     StaticFiles(directory=FRONTEND_DIR, html=True),
     name="frontend",
 )
+
+# AWS Lambda handler. Lifespan is disabled because this app has no lifespan hooks.
+handler = Mangum(app, lifespan="off")
