@@ -94,7 +94,7 @@ jobs:
         shell: bash
         run: |
           PACKAGE="fileb://dist/campusiq-lambda.zip"
-          ENVIRONMENT=$(jq -nc --arg region "$AWS_REGION" --arg kb "$BEDROCK_KB_ID" --arg model "${BEDROCK_MODEL_ID:-amazon.nova-lite-v1:0}" '{Variables:{AWS_REGION:$region,BEDROCK_KNOWLEDGE_BASE_ID:$kb,BEDROCK_MODEL_ID:$model}}')
+          ENVIRONMENT=$(jq -nc --arg kb "$BEDROCK_KB_ID" --arg model "${BEDROCK_MODEL_ID:-amazon.nova-lite-v1:0}" '{Variables:{BEDROCK_KNOWLEDGE_BASE_ID:$kb,BEDROCK_MODEL_ID:$model}}')
 
           if aws lambda get-function --function-name "$FUNCTION_NAME" >/dev/null 2>&1; then
             aws lambda update-function-code --function-name "$FUNCTION_NAME" --zip-file "$PACKAGE"
