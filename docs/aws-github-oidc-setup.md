@@ -52,7 +52,7 @@ Restrict the trust policy to this repository and deployment branch. Replace OWNE
 ```
 
 Attach a deployment policy that permits:
-- `lambda:GetFunction`, `lambda:CreateFunction`, `lambda:UpdateFunctionCode`, `lambda:UpdateFunctionConfiguration`, `lambda:Waiter` (waiters are client-side), `lambda:GetFunctionUrlConfig`, `lambda:CreateFunctionUrlConfig`, and `lambda:AddPermission`.
+- `lambda:GetFunction`, `lambda:CreateFunction`, `lambda:UpdateFunctionCode`, `lambda:UpdateFunctionConfiguration`, `lambda:GetFunctionUrlConfig`, `lambda:CreateFunctionUrlConfig`, and `lambda:AddPermission`. AWS CLI wait commands do not require an IAM `lambda:Waiter` action.
 - `iam:PassRole` only for the CampusIQ Lambda execution role.
 
 For initial setup, `lambda:CreateFunction` may require resource `*`; scope update and Function URL actions to the CampusIQ function ARN where supported. Do not grant administrator access.
