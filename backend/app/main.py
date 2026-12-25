@@ -3,6 +3,7 @@
 from pathlib import Path
 
 from fastapi import FastAPI
+from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from mangum import Mangum
 
@@ -34,6 +35,13 @@ async def root() -> dict[str, str]:
 _here = Path(__file__).resolve()
 _frontend_candidates = (_here.parents[2] / "frontend", _here.parents[1] / "frontend")
 FRONTEND_DIR = next((path for path in _frontend_candidates if path.is_dir()), _frontend_candidates[-1])
+
+
+@app.get("/ui/", include_in_schema=False)
+async def frontend_index() -> FileResponse:
+    """Serve the frontend entry point without StaticFiles directory redirects."""
+    return FileResponse(FRONTEND_DIR / "index.html")
+
 
 app.mount(
     "/ui",
